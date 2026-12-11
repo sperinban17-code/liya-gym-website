@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Liya Gym - Admin</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="admin-page">
+
+    <h1>Liya Gym - Admin Dashboard</h1>
+    <h2>Customer Enquiries</h2>
+<input
+    type="search"
+    id="searchInput"
+    placeholder="Search by name or phone..."
+>
+    <table border="1">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Phone</th>
+                <th>Goal</th>
+                <th>Membership</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody id="enquiryList"></tbody>
+    </table>
+<script>
+async function loadEnquiries() {
+    const table = document.getElementById("enquiryList");
+
+    try {
+        const response = await fetch(
+            "http://127.0.0.1:5000/api/enquiries"
+        );
+
+        const enquiries = await response.json();
+
+        table.innerHTML = "";
+
+        enquiries.forEach(item => {
+            const row = document.createElement("tr");
+
+            [item.id, item.name, item.phone,
+             item.goal, item.membership].forEach(value => {
+                const cell = document.createElement("td");
+                cell.textContent = value;
+                row.appendChild(cell);
+            });
+const actionCell = document.createElement("td");
+
+const deleteButton = document.createElement("button");
+deleteButton.textContent = "Delete";
+
+deleteButton.addEventListener("click", async () => {
+    const confirmDelete = confirm("Delete this enquiry?");
+
+    if (!confirmDelete) return;
+
+    try {
+        const response = await fetch(
+            `http://127.0.0.1:5000/api/enquiries/${item.id}`,
+            { method: "DELETE" }
+        );
+
+        if (response.ok) {
+            alert("Enquiry deleted successfully!");
+            loadEnquiries();
+        } else {
+            alert("Unable to delete enquiry.");
+        }
+    } catch (error) {
+        alert("Server connection failed.");
+    }
+});
+
+actionCell.appendChild(deleteButton);
+row.appendChild(actionCell);
+            table.appendChild(row);
+        });
+
+    } catch (error) {
+        table.textContent = "Unable to load enquiries.";
+        console.error(error);
+    }
+}
+
+loadEnquiries();
+const searchInput = document.getElementById("searchInput");
+
+searchInput.addEventListener("input", () => {
+    const searchValue = searchInput.value.toLowerCase();
+    const rows = document.querySelectorAll("#enquiryList tr");
+
+    rows.forEach(row => {
+        const rowText = row.textContent.toLowerCase();
+
+        row.style.display = rowText.includes(searchValue)
+            ? ""
+            : "none";
+    });
+});
+</script>
+</body>
+</html>
