@@ -92,6 +92,10 @@ const enquiryForm = document.getElementById("enquiryForm");
 
 enquiryForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+event.stopImmediatePropagation();
+
+console.log("SUBMIT FIRED");
+console.log("Default prevented:", event.defaultPrevented);
 
     const formData = {
         name: document.getElementById("name").value,
@@ -101,7 +105,7 @@ enquiryForm.addEventListener("submit", async (event) => {
     };
 
     try {
-        const response = await fetch("http://127.0.0.1:5000/api/enquiry", {
+        const response = await fetch("https://liya-gym-website.onrender.com/api/enquiry", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -157,4 +161,3 @@ window.addEventListener("scroll", function () {
         backToTop.style.display = "none";
     }
 });
-

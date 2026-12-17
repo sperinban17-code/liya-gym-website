@@ -1,21 +1,45 @@
+
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
+
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Liya Gym - Admin</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Liya Gym - Admin Dashboard</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
 </head>
+
 <body class="admin-page">
 
     <h1>Liya Gym - Admin Dashboard</h1>
+
     <h2>Customer Enquiries</h2>
-<input
-    type="search"
-    id="searchInput"
-    placeholder="Search by name or phone..."
->
+
+    <input
+        type="search"
+        id="searchInput"
+        placeholder="Search by name or phone..."
+    >
+
+    <button onclick="loadEnquiries()">
+        Refresh
+    </button>
+
+    <a href="{{ url_for('logout') }}">
+        Logout
+    </a>
+
+    <p id="statusMessage"></p>
+
     <table border="1">
+
         <thead>
             <tr>
                 <th>ID</th>
@@ -26,83 +50,178 @@
                 <th>Action</th>
             </tr>
         </thead>
+
         <tbody id="enquiryList"></tbody>
+
     </table>
-<script>
-async function loadEnquiries() {
-    const table = document.getElementById("enquiryList");
 
-    try {
-        const response = await fetch(
-            "http://127.0.0.1:5000/api/enquiries"
-        );
 
-        const enquiries = await response.json();
+    <script>
 
-        table.innerHTML = "";
+        // --------------------------------
+        // LOAD CUSTOMER ENQUIRIES
+        // --------------------------------
 
-        enquiries.forEach(item => {
-            const row = document.createElement("tr");
+        async function loadEnquiries() {
 
-            [item.id, item.name, item.phone,
-             item.goal, item.membership].forEach(value => {
-                const cell = document.createElement("td");
-                cell.textContent = value;
-                row.appendChild(cell);
-            });
-const actionCell = document.createElement("td");
+            const table = document.getElementById("enquiryList");
+            const status = document.getElementById("statusMessage");
 
-const deleteButton = document.createElement("button");
-deleteButton.textContent = "Delete";
+            table.innerHTML = "";
 
-deleteButton.addEventListener("click", async () => {
-    const confirmDelete = confirm("Delete this enquiry?");
+            try {
 
-    if (!confirmDelete) return;
+                const response = await fetch(
+                    "/api/enquiries",
+                    {
+                        credentials: "same-origin"
+                    }
+                );
 
-    try {
-        const response = await fetch(
-            `http://127.0.0.1:5000/api/enquiries/${item.id}`,
-            { method: "DELETE" }
-        );
+                if (response.status === 401) {
 
-        if (response.ok) {
-            alert("Enquiry deleted successfully!");
-            loadEnquiries();
-        } else {
-            alert("Unable to delete enquiry.");
+                    window.location.href = "/login";
+                    return;
+                }
+
+                if (!response.ok) {
+
+                    throw new Error("Unable to load enquiries");
+                }
+
+                const enquiries = await response.json();
+
+                if (enquiries.length === 0) {
+
+                    status.textContent = "No customer enquiries found.";
+                    return;
+                }
+
+                status.textContent = "";
+
+                enquiries.forEach(item => {
+
+                    const row = document.createElement("tr");
+
+                    [
+                        item.id,
+                        item.name,
+                        item.phone,
+                        item.goal,
+                        item.membership
+                    ].forEach(value => {
+
+                        const cell = document.createElement("td");
+
+                        cell.textContent = value;
+
+                        row.appendChild(cell);
+
+                    });
+
+
+                    // DELETE BUTTON
+
+                    const actionCell = document.createElement("td");
+
+                    const deleteButton = document.createElement("button");
+
+                    deleteButton.textContent = "Delete";
+
+                    deleteButton.addEventListener("click", async () => {
+
+                        const confirmDelete = confirm(
+                            "Delete this enquiry?"
+                        );
+
+                        if (!confirmDelete) return;
+
+                        try {
+
+                            const deleteResponse = await fetch(
+                                `/api/enquiries/${item.id}`,
+                                {
+                                    method: "DELETE",
+                                    credentials: "same-origin"
+                                }
+                            );
+
+                            if (deleteResponse.status === 401) {
+
+                                window.location.href = "/login";
+                                return;
+                            }
+
+                            if (!deleteResponse.ok) {
+
+                                alert("Unable to delete enquiry.");
+                                return;
+                            }
+
+                            alert("Enquiry deleted successfully!");
+
+                            loadEnquiries();
+
+                        } catch (error) {
+
+                            alert("Server connection failed.");
+
+                        }
+
+                    });
+
+                    actionCell.appendChild(deleteButton);
+
+                    row.appendChild(actionCell);
+
+                    table.appendChild(row);
+
+                });
+
+            } catch (error) {
+
+                status.textContent = "Unable to load enquiries.";
+
+                console.error(error);
+
+            }
+
         }
-    } catch (error) {
-        alert("Server connection failed.");
-    }
-});
 
-actionCell.appendChild(deleteButton);
-row.appendChild(actionCell);
-            table.appendChild(row);
+
+        // --------------------------------
+        // SEARCH CUSTOMER ENQUIRIES
+        // --------------------------------
+
+        const searchInput = document.getElementById("searchInput");
+
+        searchInput.addEventListener("input", () => {
+
+            const searchValue = searchInput.value.toLowerCase();
+
+            const rows = document.querySelectorAll(
+                "#enquiryList tr"
+            );
+
+            rows.forEach(row => {
+
+                const rowText = row.textContent.toLowerCase();
+
+                row.style.display = rowText.includes(searchValue)
+                    ? ""
+                    : "none";
+
+            });
+
         });
 
-    } catch (error) {
-        table.textContent = "Unable to load enquiries.";
-        console.error(error);
-    }
-}
 
-loadEnquiries();
-const searchInput = document.getElementById("searchInput");
+        // LOAD DATA WHEN PAGE OPENS
 
-searchInput.addEventListener("input", () => {
-    const searchValue = searchInput.value.toLowerCase();
-    const rows = document.querySelectorAll("#enquiryList tr");
+        loadEnquiries();
 
-    rows.forEach(row => {
-        const rowText = row.textContent.toLowerCase();
+    </script>
 
-        row.style.display = rowText.includes(searchValue)
-            ? ""
-            : "none";
-    });
-});
-</script>
 </body>
+
 </html>

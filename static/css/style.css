@@ -920,3 +920,14 @@ footer p {
 .login-container button:hover {
     background: #4A3F3D;
 }
+/* Login Error Message */
+
+.login-error {
+    color: #d93025;
+    background: #fde8e7;
+    border: 1px solid #f5b7b1;
+    padding: 10px;
+    border-radius: 6px;
+    font-size: 14px;
+    margin-bottom: 15px;
+}
